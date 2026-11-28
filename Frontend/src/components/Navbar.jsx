@@ -1,6 +1,33 @@
 import React, { useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { profile, sections } from '../data/profile'
+
+function ActiveDot() {
+  return (
+    <motion.span
+      aria-hidden="true"
+      className="nav-active-dot"
+      layoutId="navbar-active-section"
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+    />
+  )
+}
+
+const magneticPointer = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+
+function followPointer(event) {
+  if (event.pointerType !== 'mouse' || !matchMedia(magneticPointer).matches) return
+  const link = event.currentTarget
+  const bounds = link.getBoundingClientRect()
+  link.style.setProperty('--talk-x', ((event.clientX - bounds.left) / bounds.width - 0.5) * 8 + 'px')
+  link.style.setProperty('--talk-y', ((event.clientY - bounds.top) / bounds.height - 0.5) * 5 + 'px')
+}
+
+function resetPointer(event) {
+  event.currentTarget.style.removeProperty('--talk-x')
+  event.currentTarget.style.removeProperty('--talk-y')
+}
 
 export function Navbar({ active }) {
   const menu = useRef(null)
@@ -21,12 +48,21 @@ export function Navbar({ active }) {
           <nav aria-label="Primary" className="desktop-nav">
             {sections.slice(0, -1).map(([id, label]) => (
               <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>
-                {label}
+                {active === id && <ActiveDot />}
+                <span className="nav-label">{label}</span>
               </a>
             ))}
           </nav>
-          <a className="talk-link" href="#contact">
-            <i />
+          <a
+            className="talk-link"
+            href="#contact"
+            aria-current={active === 'contact' ? 'location' : undefined}
+            onPointerMove={followPointer}
+            onPointerLeave={resetPointer}
+            onPointerCancel={resetPointer}
+            onBlur={resetPointer}
+          >
+            <i aria-hidden="true">{active === 'contact' && <ActiveDot />}</i>
             Let’s talk
           </a>
           <button
@@ -59,8 +95,7 @@ export function Navbar({ active }) {
         <nav aria-label="Mobile">
           {sections.map(([id, label]) => (
             <a href={'#' + id} key={id} onClick={close} aria-current={active === id ? 'location' : undefined}>
-              {label}
-              <span>.</span>
+              <span className="nav-label">{label}<span className="menu-period">.</span></span>
             </a>
           ))}
         </nav>

@@ -120,6 +120,19 @@ body:has(dialog[open]) {
 .skip-link:focus {
   transform: none;
 }
+/* Register the two Inter weights for the navbar without changing type elsewhere. */
+@font-face {
+  font-family: 'Inter Nav';
+  src: url('@fontsource/inter/files/inter-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: optional;
+}
+@font-face {
+  font-family: 'Inter Nav';
+  src: url('@fontsource/inter/files/inter-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: optional;
+}
 .masthead {
   position: fixed;
   inset: 0 0 auto;
@@ -127,7 +140,6 @@ body:has(dialog[open]) {
   height: var(--header);
   background: var(--paper);
   color: var(--ink);
-  transition: background 0.35s, color 0.35s;
 }
 .mast-inner,
 .hero-wrap,
@@ -195,18 +207,70 @@ body:has(dialog[open]) {
 .desktop-nav a {
   position: relative;
   font-size: 0.875rem;
+  font-weight: 700;
   padding: 0.75rem 0.1rem;
 }
-.desktop-nav a[aria-current]::before {
-  content: '';
+.desktop-nav,
+.talk-link,
+.menu-toggle {
+  font-family: 'Inter Nav', Inter, Arial, sans-serif;
+}
+.nav-active-dot {
   position: absolute;
   height: 5px;
   width: 5px;
   border-radius: 100%;
   background: var(--orange);
   left: -9px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: calc(50% - 2.5px);
+  pointer-events: none;
+}
+.nav-label {
+  position: relative;
+  display: inline-block;
+}
+.nav-label::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.13em;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.desktop-nav a:focus-visible .nav-label::after,
+.menu-sheet nav a:focus-visible .nav-label::after,
+.menu-sheet nav a[aria-current] .nav-label::after {
+  transform: scaleX(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover > .nav-label::after {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-label,
+  .nav-label::after {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .nav-label {
+    transition-timing-function: cubic-bezier(0.25, 1.65, 0.42, 1);
+  }
+  a:hover > .nav-label {
+    transform: translateY(-2px);
+  }
+  .talk-link {
+    translate: var(--talk-x, 0px) var(--talk-y, 0px);
+    transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-active-dot {
+    transform: none !important;
+    opacity: 1 !important;
+  }
 }
 .talk-link,
 .menu-toggle {
@@ -214,14 +278,28 @@ body:has(dialog[open]) {
   border: 1px solid currentColor;
   border-radius: 3rem;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 700;
   padding: 0.58rem 1.05rem;
 }
+.talk-link {
+  font-weight: 800;
+}
 .talk-link i {
+  position: relative;
   background: var(--orange);
   width: 7px;
   height: 7px;
   border-radius: 100%;
+}
+.talk-link .nav-active-dot {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+}
+.talk-link[aria-current] i {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
 }
 .talk-link:hover,
 .menu-toggle:hover {
@@ -284,12 +362,16 @@ body:has(dialog[open]) {
   align-content: center;
 }
 .menu-sheet nav a {
-  font: 400 clamp(2.5rem, 8.2vh, 6rem) / 1.1 var(--display);
+  font: 700 clamp(2.5rem, min(8.2vh, 16.75vw), 6rem) / 1.1 var(--display);
+  font-synthesis: weight;
   text-transform: uppercase;
   border-bottom: 1px solid #393939;
 }
-.menu-sheet nav span {
+.menu-sheet .menu-period {
   color: var(--orange);
+}
+.menu-sheet .nav-label::after {
+  bottom: 0;
 }
 .menu-sheet > .mono {
   font-size: 0.78rem;
