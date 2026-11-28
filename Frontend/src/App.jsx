@@ -5,6 +5,7 @@ import Chatbot from './components/Chatbot/Chatbot'
 import Hero from './sections/Hero'
 import Skills from './sections/Skills'
 import Projects from './sections/Projects'
+import Certifications from './sections/Certifications'
 import About from './sections/About'
 import GithubLive from './sections/GithubLive'
 import Contact from './sections/Contact'
@@ -62,6 +63,7 @@ export default function App() {
         <Hero />
         <Skills />
         <Projects />
+        <Certifications />
         <About />
         <GithubLive />
         <Contact />

@@ -4,6 +4,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/prajwal-pradhan", "destination": "/prajwal-pradhan.html" },
-    { "source": "/(home|about|learning|education|skills|projects|github|services|contact|profile|public|public/index.html)", "destination": "/index.html" }
+    { "source": "/(home|about|learning|education|skills|projects|certificates|github|services|contact|profile|public|public/index.html)", "destination": "/index.html" }
   ]
 }

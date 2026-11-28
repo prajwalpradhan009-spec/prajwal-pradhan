@@ -58,7 +58,7 @@ export function Navbar({ active }) {
         </div>
         <nav aria-label="Mobile">
           {sections.map(([id, label]) => (
-            <a href={'#' + id} key={id} onClick={close}>
+            <a href={'#' + id} key={id} onClick={close} aria-current={active === id ? 'location' : undefined}>
               {label}
               <span>.</span>
             </a>

@@ -14,7 +14,10 @@ export default defineConfig({
       plugins: [tailwindcss({ content: [resolve('Frontend/src/**/*.{js,jsx}')] }), autoprefixer()],
     },
   },
-  server: { proxy: { '/api': 'http://127.0.0.1:' + (process.env.PORT || 3000) } },
+  server: {
+    proxy: { '/api': 'http://127.0.0.1:' + (process.env.PORT || 3000) },
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/backend/private/**'] },
+  },
   build: {
     outDir: '../dist',
     emptyOutDir: true,

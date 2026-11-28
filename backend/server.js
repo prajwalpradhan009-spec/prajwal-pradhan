@@ -7,6 +7,7 @@ const dotenv = require('dotenv');
 const mongoose = require('mongoose'); // Added Mongoose
 const { registerGitHubRoutes } = require('./github');
 const { validateContact } = require('./contact');
+const { registerCertificateAccess } = require('./certificateAccess');
 const { registerChatRoutes, isGeminiConfigured, getConfiguredModel } = require('./chat');
 
 // Loads variables from .env file
@@ -71,6 +72,7 @@ app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : {}));
 // Prajwal AI is registered before the shared JSON parser: the chat route
 // carries a conversation history and therefore sets its own, larger body limit.
 registerChatRoutes(app);
+registerCertificateAccess(app, () => mongoose.connection.readyState === 1 ? mongoose.connection.db : null);
 
 app.use(express.json({ limit: '16kb' }));
 const pageRoutes = [
@@ -83,6 +85,7 @@ const pageRoutes = [
   '/education',
   '/skills',
   '/projects',
+  '/certificates',
   '/github',
   '/services',
   '/contact',

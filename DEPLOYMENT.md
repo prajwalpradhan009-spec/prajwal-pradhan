@@ -39,6 +39,16 @@ Only the public Formspree form ID uses a `VITE_` variable. Store provider tokens
 | `GET /api/github` | Public profile, repository activity, contribution data when available and cache metadata |
 | `POST /api/chat` | A portfolio answer for a message and optional bounded conversation history |
 | `POST /api/contact` | Accepts name, email, subject and message |
+| `POST /api/certificate-access` | Records an email and certificate slug for manual review in MongoDB |
 | `GET /api/health`, `/api/projects`, `/api/skills` | Existing Express service endpoints |
 
 The local form and chatbot use the same paths in development and production. Vite’s development proxy points them to Express. To host the frontend separately, set `window.PORTFOLIO_API_URL` in `Frontend/config.js` to the backend URL including `/api` and rebuild.
+
+## Certificate access
+
+Set the server-side `MONGODB_URI` on the host serving the certificate request API (Express or Vercel).
+Review pending entries in the `certificate_access_requests` collection and reply privately to the requester if you approve access.
+Repeated requests for the same email and certificate preserve the existing review status.
+
+The local original is in `backend/private/certificates/python-bootcamp.pdf`. This directory is excluded from Git and frontend builds.
+Keep the original in private storage accessible to the reviewer when deploying from Git. The public card uses a flattened, permanently redacted WebP.

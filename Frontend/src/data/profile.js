@@ -30,6 +30,7 @@ export const sections = [
   ['home', 'Home'],
   ['skills', 'Skills'],
   ['projects', 'Projects'],
+  ['certificates', 'Certificates'],
   ['about', 'About'],
   ['github', 'GitHub'],
   ['contact', 'Contact'],
