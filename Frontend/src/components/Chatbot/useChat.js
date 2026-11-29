@@ -18,6 +18,7 @@ function restore() {
 export function useChat() {
   const [messages, setMessages] = useState(restore)
   const [pending, setPending] = useState(false)
+  const [latestReply, setLatestReply] = useState(null)
   const current = useRef(null)
   useEffect(() => {
     try {
@@ -32,6 +33,7 @@ export function useChat() {
     current.current = controller
     const history = messages.slice(-10).map((m) => ({ ...m, text: m.text.slice(0, 2000) }))
     setMessages((prev) => [...prev, { role: 'user', text: message }])
+    setLatestReply(null)
     setPending(true)
     const timeout = setTimeout(() => controller.abort('timeout'), 15000)
     let reply
@@ -50,13 +52,13 @@ export function useChat() {
     } finally {
       clearTimeout(timeout)
       if (!controller.signal.aborted || controller.signal.reason === 'timeout') {
-        setMessages((prev) =>
-          [...prev, { role: 'model', text: reply || localReply(message) }].slice(-40)
-        )
+        const answer = { role: 'model', text: reply || localReply(message) }
+        setMessages((prev) => [...prev, answer].slice(-40))
+        setLatestReply(answer)
         setPending(false)
       }
       current.current = null
     }
   }
-  return { messages, pending, send }
+  return { messages, pending, send, latestReply }
 }

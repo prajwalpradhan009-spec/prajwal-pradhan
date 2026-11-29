@@ -1,0 +1,85 @@
+.chat-robot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  --look-x: 0;
+  --look-y: 0;
+  --rest: 1;
+  --smile: 0;
+  --dots: 0;
+  --talk: 0;
+}
+.chat-robot[data-phase='thinking'] { --rest: 0; --dots: 1; }
+.chat-robot[data-phase='happy'] { --rest: 0; --smile: 1; }
+.chat-robot[data-phase='talking'] { --rest: 0; --talk: 1; }
+.robot-rest-mouth { opacity: var(--rest); }
+.robot-smile { opacity: var(--smile); }
+.robot-dots { opacity: var(--dots); }
+.robot-talk { opacity: var(--talk); }
+.robot-nod,
+.robot-head {
+  transform-box: view-box;
+  transform-origin: 56px 77px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .robot-rest-mouth, .robot-smile, .robot-dots, .robot-talk {
+    transition: opacity 150ms ease-out;
+  }
+  .robot-blink, .robot-eye, .robot-talk {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .robot-blink { animation: robot-blink 6.7s linear infinite; }
+  .robot-eye { transition: transform 200ms ease-out; }
+  .chat-robot[data-phase='thinking'] .robot-eye:last-child {
+    transform: translateY(-1px) scaleY(.74);
+  }
+  .robot-talk {
+    transform-origin: center top;
+    transform: scaleY(var(--mouth, .4));
+    transition: transform 60ms ease-out, opacity 120ms ease;
+  }
+  .chat-robot[data-phase='thinking'] .robot-dots circle {
+    animation: robot-think 1050ms ease-in-out var(--dot-delay, 0ms) infinite;
+  }
+  .robot-dots circle:nth-child(2) { --dot-delay: 140ms; }
+  .robot-dots circle:nth-child(3) { --dot-delay: 280ms; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body:has(.chat-launch:hover) .cursor::before {
+    opacity: 0;
+  }
+  .robot-head {
+    transform: translate(calc(var(--look-x) * 2.8px), calc(var(--look-y) * 1.8px))
+      perspective(240px) rotateZ(calc(var(--look-x) * 9deg))
+      rotateX(calc(var(--look-y) * -8deg)) rotateY(calc(var(--look-x) * 4deg));
+  }
+  .robot-gaze {
+    transform: translate(calc(var(--look-x) * 5px), calc(var(--look-y) * 3.3px));
+  }
+  .robot-hand {
+    transform-origin: 77px 89px;
+    transition: rotate 320ms ease-in-out;
+  }
+  .chat-robot[data-greeting] .robot-hand {
+    rotate: -97deg;
+    animation: robot-wave 580ms ease-in-out 240ms 3;
+  }
+  .chat-robot[data-greeting]:not([data-phase='talking']) {
+    --rest: 0;
+    --smile: 1;
+    --dots: 0;
+  }
+}
+@keyframes robot-blink {
+  0%, 39%, 42%, 80%, 83%, 100% { transform: scaleY(1); }
+  40.5%, 81.5% { transform: scaleY(.08); }
+}
+@keyframes robot-think {
+  0%, 70%, 100% { opacity: .38; }
+  35% { opacity: 1; }
+}
+@keyframes robot-wave {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-22deg); }
+}

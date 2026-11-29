@@ -1,28 +1,49 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { MessageCircle, X, Send, Asterisk } from 'lucide-react'
+import { X, Send } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { useChat } from './useChat'
+import { Robot } from './Robot'
+import { useReplyPlayback } from './useReplyPlayback'
 
 export default function Chatbot({ active }) {
-  const { messages, pending, send } = useChat()
+  const { messages, pending, send, latestReply } = useChat()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const panel = useRef(null),
     log = useRef(null),
     input = useRef(null)
   const reduce = useReducedMotion()
+  const robot = useRef(null)
+  const followLog = useRef(true)
+  const playback = useReplyPlayback(latestReply, open)
+  const phase = pending ? 'thinking' : playback.phase
   useEffect(() => {
-    if (open && log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [open, pending, messages])
+    if (open && log.current && followLog.current) log.current.scrollTop = log.current.scrollHeight
+  }, [open, pending, messages, playback.end])
+  function ask(question) {
+    if (pending || !question.trim()) return
+    followLog.current = true
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const head = robot.current?.querySelector('.robot-nod')
+      head?.getAnimations().forEach(animation => animation.cancel())
+      head?.animate([
+        { transform: 'none' },
+        { transform: 'translateY(3px) scaleY(.93)', offset: .42 },
+        { transform: 'none' },
+      ], { duration: 390, easing: 'ease-in-out' })
+    }
+    send(question)
+  }
   const submit = (e) => {
     e.preventDefault()
     if (!pending && text.trim()) {
-      send(text)
+      ask(text)
       setText('')
       input.current?.focus()
     }
   }
   const openChat = () => {
+    followLog.current = true
     panel.current.showModal()
     setOpen(true)
   }
@@ -35,7 +56,7 @@ export default function Chatbot({ active }) {
         aria-controls="portfolio-chat"
         onClick={openChat}
       >
-        <MessageCircle size={24} />
+        {!open && <Robot robotRef={robot} phase={phase} mouth={playback.mouth} />}
       </button>
       <dialog
         id="portfolio-chat"
@@ -66,7 +87,7 @@ export default function Chatbot({ active }) {
           >
             <header>
               <span className="chat-mark">
-                <Asterisk size={25} />
+                <Robot robotRef={robot} phase={phase} mouth={playback.mouth} portrait />
               </span>
               <div>
                 <h2 id="chat-title">Ask about Prajwal</h2>
@@ -76,12 +97,21 @@ export default function Chatbot({ active }) {
                 <X size={19} />
               </button>
             </header>
-            <div ref={log} className="chat-log" role="log" aria-live="polite">
+            <div ref={log} className="chat-log" role="log" aria-live="polite"
+              onScroll={event => {
+                const node = event.currentTarget
+                followLog.current = node.scrollHeight - node.scrollTop - node.clientHeight < 32
+              }}>
               <p className="bubble">Hi! Ask me about Prajwal’s projects, skills or availability.</p>
               {messages.map((m, i) => (
                 <p key={i} className={'bubble ' + m.role}>
                   <span className="sr-only">{m.role === 'user' ? 'You' : 'Assistant'}: </span>
-                  {m.text}
+                  {m === latestReply ? (
+                    <>
+                      <span className="sr-only">{m.text}</span>
+                      <span aria-hidden="true">{m.text.slice(0, playback.end)}</span>
+                    </>
+                  ) : m.text}
                 </p>
               ))}
               {pending && (
@@ -92,7 +122,7 @@ export default function Chatbot({ active }) {
             </div>
             <div className="quick-replies">
               {['Show projects', 'Your skills?', 'Hire you?', 'Contact'].map((q) => (
-                <button key={q} disabled={pending} onClick={() => send(q)}>
+                <button key={q} disabled={pending} onClick={() => ask(q)}>
                   {q}
                 </button>
               ))}

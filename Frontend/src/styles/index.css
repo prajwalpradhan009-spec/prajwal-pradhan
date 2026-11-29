@@ -1460,54 +1460,17 @@ body:has(dialog[open]) {
 .footer a {
   gap: 0.4rem;
 }
-.chat-root {
-  --chat-accent: var(--orange);
-}
-.chat-root.on-about {
-  --chat-accent: var(--mist);
-}
-.chat-root.on-github {
-  --chat-accent: #FF531A;
-}
-.chat-root.on-contact {
-  --chat-accent: var(--ink);
-}
 .chat-launch {
   position: fixed;
   z-index: 47;
   bottom: 19px;
   right: 18px;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--ink);
-  border-radius: 50%;
-  background: var(--chat-accent);
-  color: var(--ink);
-  box-shadow: 0 4px 16px #0002;
-}
-.chat-launch:before {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border: 1px solid var(--chat-accent);
-  border-radius: 50%;
-  animation: pulse 3.5s infinite;
-}
-.on-contact .chat-launch {
-  color: var(--paper);
-}
-@keyframes pulse {
-  15% {
-    opacity: 0.65;
-    scale: 0.98;
-  }
-  80%,
-  100% {
-    opacity: 0;
-    scale: 1.14;
-  }
+  width: 76px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
 }
 .chat-panel {
   position: fixed;
@@ -1547,13 +1510,10 @@ body:has(dialog[open]) {
   color: #d2cfc6;
 }
 .chat-mark {
-  background: var(--orange);
-  color: var(--ink);
-  display: grid;
-  place-items: center;
+  display: block;
+  flex: none;
   width: 38px;
   height: 38px;
-  border-radius: 50%;
 }
 .chat-sheet header button {
   margin-left: auto;
@@ -2040,8 +2000,8 @@ body:has(dialog[open]) {
   .chat-launch {
     bottom: 14px;
     right: 12px;
-    width: 43px;
-    height: 43px;
+    width: 56px;
+    height: 68px;
   }
   .chat-panel {
     inset: auto 0 0 0;
