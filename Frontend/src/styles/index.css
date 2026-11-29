@@ -1000,6 +1000,8 @@ body:has(dialog[open]) {
 .github {
   --gh-card: #F2F0EB;
   --gh-line: #8C8881;
+  --gh-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  overflow-x: clip;
 }
 .github,
 .masthead.on-github {
@@ -1088,6 +1090,38 @@ body:has(dialog[open]) {
   position: relative;
   padding: 1.4rem;
 }
+.gh-calendar-head,
+.gh-calendar-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.gh-calendar-head h3 {
+  min-width: 0;
+}
+.github .gh-refresh {
+  flex: none;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #0D0D0D;
+  background: var(--gh-card);
+  color: #0D0D0D;
+}
+.gh-refresh svg {
+  color: var(--orange);
+}
+.gh-refresh:is(:hover, :focus-visible) svg {
+  color: inherit;
+}
+.gh-calendar-info {
+  margin-top: 0.45rem;
+  min-height: 1.5em;
+  font: 400 0.78rem/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.gh-calendar-info > :last-child {
+  text-align: end;
+}
 .gh-tooltip {
   position: absolute;
   z-index: 2;
@@ -1102,7 +1136,8 @@ body:has(dialog[open]) {
 }
 .calendar-scroll {
   overflow: auto;
-  margin-top: 1.25rem;
+  min-height: 8.5rem;
+  margin-top: 1rem;
 }
 .heatmap {
   display: flex;
@@ -1121,16 +1156,6 @@ body:has(dialog[open]) {
 }
 .heatmap i[data-level='0'] {
   border: 1px solid rgb(13 13 13 / 12%);
-}
-.heatmap i,
-.heat-cell {
-  animation: cell-in 0.45s var(--wave) backwards;
-}
-@keyframes cell-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }
 .language-strip {
   display: flex;
@@ -1198,61 +1223,91 @@ body:has(dialog[open]) {
   gap: 1.2rem;
 }
 .github-skeleton {
-  min-height: 200px;
-  background: linear-gradient(105deg, var(--gh-card) 20%, #E4E0D9 40%, var(--gh-card) 60%);
-  background-size: 300% 100%;
-  animation: skeleton 2s infinite;
+  align-items: start;
+  min-height: 40rem;
+}
+.gh-title-mask {
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gh-reveal {
+    opacity: 0;
+    translate: 0 14px;
+    transition: opacity 850ms var(--gh-ease) var(--gh-delay),
+      translate 950ms var(--gh-ease) var(--gh-delay), border-color 300ms ease-out;
+  }
+  .gh-reveal[data-visible],
+  .gh-reveal:focus-within {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .gh-title-mask {
+    opacity: 1;
+    translate: 1.5rem 0;
+    clip-path: inset(-8% -12px -8% 100%);
+    transition: clip-path 1050ms var(--gh-ease), translate 1000ms var(--gh-ease);
+  }
+  .gh-title-mask[data-visible] {
+    clip-path: inset(-8% -12px -8% -12px);
+  }
+  .language-strip i {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 900ms var(--gh-ease) var(--gh-delay);
+  }
+  .language-strip [data-visible] > i {
+    transform: scaleX(1);
+  }
+  .gh-refresh[aria-busy='true'] svg {
+    animation: gh-spin 900ms linear infinite;
+  }
+}
+@keyframes gh-spin {
+  to { transform: rotate(1turn); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .gh-overview,
-  .gh-stats {
+  .gh-card {
     position: relative;
     isolation: isolate;
     overflow: clip;
-    transform: perspective(1400px) rotateX(calc(var(--gh-y, 0) * -3deg)) rotateY(calc(var(--gh-x, 0) * 1.6deg));
-    transition: transform 220ms ease-out;
   }
-  .gh-overview::before,
-  .gh-stats::before {
+  .gh-card::before {
     content: '';
     position: absolute;
     z-index: -1;
     pointer-events: none;
-    width: 22rem;
-    height: 22rem;
+    width: 11rem;
+    height: 11rem;
     left: calc(50% + var(--gh-x, 0) * 100%);
     top: calc(50% + var(--gh-y, 0) * 100%);
     translate: -50% -50%;
-    background: radial-gradient(closest-side, rgb(255 83 26 / 12%), transparent);
+    border-radius: 50%;
+    background: var(--orange);
     opacity: 0;
-    transition: left 150ms ease-out, top 150ms ease-out, opacity 220ms ease-out;
+    transition: left 180ms ease-out, top 180ms ease-out, opacity 280ms ease-out;
   }
-  .gh-overview[data-tracking]::before,
-  .gh-stats[data-tracking]::before {
-    opacity: 1;
+  .gh-card[data-tracking]::before {
+    opacity: 0.045;
   }
-  .github .section-heading .pill {
+  .gh-title-mask .section-title {
+    translate: calc(var(--gh-x, 0) * 14px) 0;
+    transition: translate 340ms var(--gh-ease);
+  }
+  .github .gh-magnet {
+    --gh-x: 0;
+    --gh-y: 0;
+    transition: translate 280ms var(--gh-ease), background-color 200ms, color 200ms;
+  }
+  .gh-magnet[data-tracking]:not(:disabled) {
     translate: calc(var(--gh-x, 0) * 10px) calc(var(--gh-y, 0) * 6px);
   }
   .github [data-gh-day] {
     transform-box: fill-box;
     transform-origin: center;
-    transition: scale 140ms ease-out, filter 140ms ease-out;
+    transition: scale 150ms ease-out;
   }
   .github [data-gh-day]:hover {
     scale: 1.12;
-    filter: drop-shadow(0 0 0.7px #0D0D0D);
-  }
-  .repo-grid > a {
-    transition: translate 180ms ease-out, border-color 180ms ease-out;
-  }
-  .repo-grid > a:hover {
-    translate: 0 -2px;
-  }
-}
-@keyframes skeleton {
-  to {
-    background-position: -150% 0;
   }
 }
 .contact {
@@ -1928,6 +1983,14 @@ body:has(dialog[open]) {
   .github .section-heading .pill {
     padding: 0.42rem 0.6rem;
   }
+  .gh-calendar-info {
+    display: grid;
+    gap: 0;
+  }
+  .gh-calendar-info > :last-child {
+    min-height: 1.5em;
+    text-align: start;
+  }
   .activity-box,
   .gh-overview {
     padding: 1rem;
@@ -1989,6 +2052,11 @@ body:has(dialog[open]) {
   }
   .chat-sheet form {
     padding-bottom: max(0.8rem, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 400px) {
+  .gh-calendar-info > :last-child {
+    min-height: 3em;
   }
 }
 @media (max-width: 600px) and (min-height: 720px) and (prefers-reduced-motion: no-preference) {

@@ -24,6 +24,7 @@ const MAX_CACHE_MINUTES = 60;
 const MAX_STALE_MINUTES = 360;
 
 const REQUEST_TIMEOUT_MS = 12000;
+const MIN_REFRESH_MS = 60000;
 const REPOS_PER_PAGE = 100;
 const MAX_REPO_PAGES = 10; // 1000 public repos, far beyond a portfolio profile.
 
@@ -34,6 +35,7 @@ const cache = {
   expiresAt: 0,
 };
 let inFlightRequest = null;
+let failedRequest = null;
 
 class GitHubError extends Error {
   constructor(code, message, status = 502, details = {}) {
@@ -67,16 +69,18 @@ function buildHeaders({ token, accept = 'application/vnd.github+json' } = {}) {
   return headers;
 }
 
-function isRateLimited(response) {
+function isRateLimited(response, message) {
   if (response.status !== 403 && response.status !== 429) return false;
   const remaining = response.headers.get('x-ratelimit-remaining');
-  return remaining === '0' || response.headers.get('retry-after') !== null;
+  return response.status === 429 || remaining === '0' || response.headers.has('retry-after') || /rate limit/i.test(message || '');
 }
 
 function rateLimitResetIso(response) {
   const reset = Number(response.headers.get('x-ratelimit-reset'));
-  if (!Number.isFinite(reset) || reset <= 0) return null;
-  return new Date(reset * 1000).toISOString();
+  const retry = response.headers.get('retry-after');
+  const retryAt = retry && /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
+  const until = Math.max(reset * 1000 || 0, retryAt || 0);
+  return new Date(until > Date.now() ? until : Date.now() + MIN_REFRESH_MS).toISOString();
 }
 
 async function readErrorMessage(response) {
@@ -112,7 +116,8 @@ async function githubFetch(url, options, token) {
 
   if (response.ok) return response;
 
-  if (isRateLimited(response)) {
+  const message = await readErrorMessage(response);
+  if (isRateLimited(response, message)) {
     throw new GitHubError('rate-limited', 'GitHub API rate limit reached. Try again shortly.', 503, {
       retryAfter: response.headers.get('retry-after'),
       rateLimitResetAt: rateLimitResetIso(response),
@@ -137,7 +142,7 @@ async function githubFetch(url, options, token) {
     throw new GitHubError('user-not-found', 'That GitHub account could not be found.', 404);
   }
 
-  throw new GitHubError('upstream-error', (await readErrorMessage(response)) || `GitHub responded with ${response.status}.`, 502, {
+  throw new GitHubError('upstream-error', message || `GitHub responded with ${response.status}.`, 502, {
     status: response.status,
   });
 }
@@ -342,8 +347,9 @@ async function fetchContributions(username, token) {
   }
 
   let body;
+  let graphResponse;
   try {
-    const response = await githubFetch(
+    graphResponse = await githubFetch(
       GRAPHQL_ENDPOINT,
       {
         method: 'POST',
@@ -352,16 +358,26 @@ async function fetchContributions(username, token) {
       },
       token
     );
-    body = await response.json();
+    body = await graphResponse.json();
   } catch (error) {
     const code = error.code === 'rate-limited' ? 'rate-limited' : error.code === 'invalid-token' ? 'invalid-token' : 'contributions-unavailable';
-    return { contributions: null, contributionsUnavailableReason: code, contributionsNotice: error.message };
+    return {
+      contributions: null,
+      contributionsUnavailableReason: code,
+      contributionsNotice: error.message,
+      contributionsRetryAt: error.details?.rateLimitResetAt,
+    };
   }
 
   if (body?.errors?.length) {
     const type = body.errors[0]?.type;
     const reason = type === 'NOT_FOUND' ? 'user-not-found' : type === 'RATE_LIMITED' ? 'rate-limited' : 'contributions-unavailable';
-    return { contributions: null, contributionsUnavailableReason: reason, contributionsNotice: body.errors[0]?.message || null };
+    return {
+      contributions: null,
+      contributionsUnavailableReason: reason,
+      contributionsNotice: body.errors[0]?.message || null,
+      contributionsRetryAt: reason === 'rate-limited' ? rateLimitResetIso(graphResponse) : undefined,
+    };
   }
 
   const calendar = body?.data?.user?.contributionsCollection?.contributionCalendar;
@@ -407,9 +423,7 @@ async function loadFromGitHub(config) {
       totalsComplete: repoResult.totalsComplete,
     },
     repositories: repoResult.repositories,
-    contributions: contributionResult.contributions,
-    contributionsUnavailableReason: contributionResult.contributionsUnavailableReason,
-    contributionsNotice: contributionResult.contributionsNotice,
+    ...contributionResult,
   };
 }
 
@@ -425,6 +439,14 @@ function fetchAndCache(config, key) {
     try {
       const payload = await loadFromGitHub(config);
       const storedAt = Date.now();
+      // A partial GraphQL failure must not evict an otherwise usable calendar.
+      if (!payload.contributions && cache.key === key && cache.payload?.contributions &&
+          storedAt - cache.storedAt < MAX_STALE_MINUTES * 60000) {
+        throw new GitHubError(payload.contributionsUnavailableReason, payload.contributionsNotice, 503, {
+          rateLimitResetAt: payload.contributionsRetryAt,
+        });
+      }
+      failedRequest = null;
       cache.key = key;
       cache.payload = {
         ...payload,
@@ -438,25 +460,12 @@ function fetchAndCache(config, key) {
         },
       };
       cache.storedAt = storedAt;
-      cache.expiresAt = storedAt + config.cacheMinutes * 60000;
+      cache.expiresAt = Date.parse(payload.contributionsRetryAt) || storedAt + config.cacheMinutes * 60000;
       return cache.payload;
     } catch (error) {
-      // GitHub is down or rate limited: keep showing the last verified
-      // numbers instead of blanking the section or inventing new ones.
+      failedRequest = { key, error, until: Date.parse(error.details?.rateLimitResetAt) || Date.now() + MIN_REFRESH_MS };
       if (cache.key === key && cache.payload && Date.now() - cache.storedAt < MAX_STALE_MINUTES * 60000) {
-        console.warn(
-          `[github] upstream fetch failed (${error.code || 'upstream-error'}): ${error.message} - serving cached data`
-        );
-        return {
-          ...cache.payload,
-          meta: {
-            ...cache.payload.meta,
-            fromCache: true,
-            stale: true,
-            upstreamError: error.code || 'upstream-error',
-            ageSeconds: Math.round((Date.now() - cache.storedAt) / 1000),
-          },
-        };
+        return cachedActivity(true, error);
       }
       throw error;
     } finally {
@@ -467,15 +476,22 @@ function fetchAndCache(config, key) {
   return inFlightRequest;
 }
 
-/**
- * Returns verified GitHub data for the configured account.
- *
- * A response is cached for `GITHUB_CACHE_MINUTES` so page loads do not burn
- * rate limit. Once that window passes the cached copy is still served straight
- * away (stale-while-revalidate) while a fresh fetch runs in the background, so
- * the section keeps updating instead of freezing on the first expired copy.
- */
-async function getGitHubActivity() {
+function cachedActivity(stale, error) {
+  return {
+    ...cache.payload,
+    meta: {
+      ...cache.payload.meta,
+      fromCache: true,
+      stale,
+      ageSeconds: Math.round((Date.now() - cache.storedAt) / 1000),
+      ...(error && { upstreamError: error.code || 'upstream-error', ...error.details }),
+    },
+  };
+}
+
+// Automatic reads use stale-while-revalidate. A manual read waits for the
+// shared upstream request, with a one-minute freshness window across visitors.
+async function getGitHubActivity(refresh = false) {
   const config = readConfig();
 
   if (!config.username) {
@@ -485,30 +501,28 @@ async function getGitHubActivity() {
   const now = Date.now();
   const key = buildCacheKey(config);
   const matchesCache = cache.key === key && Boolean(cache.payload);
+  const ageMs = now - cache.storedAt;
+  const usable = matchesCache && ageMs < MAX_STALE_MINUTES * 60000;
+
+  if (failedRequest?.key === key && now < failedRequest.until) {
+    if (usable) return cachedActivity(true, failedRequest.error);
+    throw failedRequest.error;
+  }
 
   if (matchesCache) {
-    const ageMs = now - cache.storedAt;
-    const isFresh = now < cache.expiresAt;
-    const isUsableStale = ageMs < MAX_STALE_MINUTES * 60000;
-
-    if (isFresh) {
-      return {
-        ...cache.payload,
-        meta: { ...cache.payload.meta, fromCache: true, stale: false, ageSeconds: Math.round(ageMs / 1000) },
-      };
+    if (now < Date.parse(cache.payload.contributionsRetryAt) ||
+        (refresh ? ageMs < MIN_REFRESH_MS : now < cache.expiresAt)) {
+      return cachedActivity(false);
     }
 
-    if (isUsableStale) {
+    if (usable && !refresh && !cache.payload.contributionsRetryAt) {
       // Expired but recent enough to keep showing. Refresh in the background
       // instead of returning early, otherwise this branch would serve the same
       // copy forever and the numbers would never update again.
       fetchAndCache(config, key).catch(() => {
         /* already logged inside fetchAndCache */
       });
-      return {
-        ...cache.payload,
-        meta: { ...cache.payload.meta, fromCache: true, stale: true, ageSeconds: Math.round(ageMs / 1000) },
-      };
+      return cachedActivity(true);
     }
   }
 
@@ -527,13 +541,18 @@ function registerGitHubRoutes(app) {
     const failure = toErrorResponse(error);
     const code = error instanceof GitHubError ? error.code : 'internal-error';
     console.error(`[github] ${request.method} ${request.originalUrl} failed (${code}, HTTP ${failure.status}): ${error.message}`);
+    response.set('Cache-Control', 'no-store');
+    if (error.details?.rateLimitResetAt) {
+      response.set('Retry-After', String(Math.max(1, Math.ceil((Date.parse(error.details.rateLimitResetAt) - Date.now()) / 1000))));
+    }
     response.status(failure.status).json(failure.body);
   };
 
   app.get('/api/github', async (request, response) => {
     try {
-      response.set('Cache-Control', 'public, max-age=60');
-      const payload = await getGitHubActivity();
+      const refresh = request.query.refresh === '1';
+      const payload = await getGitHubActivity(refresh);
+      response.set('Cache-Control', refresh || payload.meta.stale || payload.contributionsRetryAt ? 'no-store' : 'public, max-age=60');
 
       // A stale response is still a 200, so without this the upstream failure
       // that caused it would never appear in the logs and would be impossible

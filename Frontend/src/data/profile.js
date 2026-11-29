@@ -22,7 +22,7 @@ export const profile = {
   socials: {
     GitHub: 'https://github.com/prajwalpradhan009-spec',
     LinkedIn: 'https://linkedin.com/in/prajwal-pradhan',
-    Instagram: 'https://www.instagram.com/prajjwal_pradhan_',
+    Instagram: 'https://www.instagram.com/prajwal_pradhan_09/',
     Facebook: 'https://www.facebook.com/share/18vs2YbrHU/',
   },
 }

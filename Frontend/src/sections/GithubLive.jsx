@@ -1,11 +1,11 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react'
-import { useInView, motion, useReducedMotion } from 'framer-motion'
+import { useInView } from 'framer-motion'
 import { Github, GitFork, Star, BookMarked, RefreshCw } from 'lucide-react'
 import { Count } from '../components/Chrome'
 import { profile } from '../data/profile'
 import { useGithub } from '../hooks/useGithub'
 
-const Calendar = lazy(() => import('react-github-calendar'))
+const Calendar = lazy(() => import('react-activity-calendar'))
 const languagePalette = ['#FF531A', '#0D0D0D', '#595650', '#817C74']
 const calendarPalette = ['#EBEDF0', '#9BE9A8', '#40C463', '#30A14E', '#216E39']
 const levels = ['NONE', 'FIRST_QUARTILE', 'SECOND_QUARTILE', 'THIRD_QUARTILE', 'FOURTH_QUARTILE']
@@ -33,6 +33,22 @@ const pointerEvents = {
   onPointerCancel: resetPointer,
 }
 
+function Reveal({ as: Tag = 'div', order = 0, className = '', children, ...props }) {
+  const ref = useRef(null)
+  const visible = useInView(ref, { once: true })
+  return (
+    <Tag
+      {...props}
+      ref={ref}
+      className={'gh-reveal ' + className}
+      data-visible={visible || undefined}
+      style={{ '--gh-delay': order * 65 + 'ms' }}
+    >
+      {children}
+    </Tag>
+  )
+}
+
 function dayLabel(day) {
   const count = day.contributionCount ?? day.count
   return day.date + ' · ' + count + (count === 1 ? ' contribution' : ' contributions')
@@ -47,7 +63,24 @@ function contributionLevel(day) {
   return Math.min(4, Math.ceil(count / 3))
 }
 
-function CalendarView({ data, refreshed }) {
+function RefreshButton({ loading, limited, refresh, children = 'Refresh' }) {
+  return (
+    <button
+      type="button"
+      className="pill outline gh-magnet gh-refresh"
+      {...pointerEvents}
+      onClick={refresh}
+      disabled={loading || limited}
+      aria-busy={loading}
+    >
+      <RefreshCw size={15} aria-hidden="true" />
+      {children}
+    </button>
+  )
+}
+
+function CalendarView({ record, status, ...controls }) {
+  const { data, publicCalendar, updatedAt } = record
   const cal = data.contributions
   const tooltip = useRef(null)
   const hideTooltip = () => { tooltip.current.hidden = true }
@@ -72,13 +105,33 @@ function CalendarView({ data, refreshed }) {
     }
     document.addEventListener('pointerdown', dismissOutside)
     return () => document.removeEventListener('pointerdown', dismissOutside)
-  }, [refreshed])
+  }, [updatedAt])
+
+  function navigateDays(event) {
+    if (event.key === 'Escape') return hideTooltip()
+    const offsets = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }
+    if (!(event.key in offsets)) return
+    const cells = [...event.currentTarget.querySelectorAll('[data-gh-day]')]
+    if (!cells.length) return
+    event.preventDefault()
+    const index = cells.indexOf(event.target)
+    const last = cells.length - 1
+    const next = index < 0 ? last : Math.max(0, Math.min(last, index + offsets[event.key]))
+    cells[next].focus()
+  }
 
   return (
-    <div className="activity-box">
-      <h3>
-        {cal ? cal.totalContributions.toLocaleString() + ' contributions' : 'Contribution calendar'}
-      </h3>
+    <Reveal className="activity-box gh-card" order={2} {...pointerEvents}>
+      <div className="gh-calendar-head">
+        <h3>{cal ? cal.totalContributions.toLocaleString() + ' contributions' : 'Contribution calendar'}</h3>
+        <RefreshButton {...controls} />
+      </div>
+      <div className="gh-calendar-info" role="status">
+        <span>{updatedAt ? <>Last updated <time dateTime={new Date(updatedAt).toISOString()}>
+          {new Date(updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}
+        </time></> : 'Awaiting first update'}</span>
+        <span>{controls.loading ? 'Updating…' : status}</span>
+      </div>
       <div
         className="calendar-scroll"
         tabIndex="0"
@@ -88,12 +141,14 @@ function CalendarView({ data, refreshed }) {
         onClick={showTooltip}
         onPointerLeave={hideTooltip}
         onScrollCapture={hideTooltip}
-        onKeyDown={(event) => { if (event.key === 'Escape') hideTooltip() }}
+        onFocus={showTooltip}
+        onBlur={hideTooltip}
+        onKeyDown={navigateDays}
       >
         {cal?.weeks ? (
           <>
             <div className="heatmap">
-              {cal.weeks.map((week, x) => (
+              {cal.weeks.map((week) => (
                 <div key={week.firstDay}>
                   {week.contributionDays.map((day) => {
                     const level = contributionLevel(day)
@@ -103,11 +158,11 @@ function CalendarView({ data, refreshed }) {
                         data-level={level}
                         data-gh-day=""
                         role="img"
+                        tabIndex={-1}
                         aria-label={dayLabel(day)}
                         style={{
                           gridRow: day.weekday + 1,
                           background: calendarPalette[level],
-                          '--wave': (x + day.weekday) * 9 + 'ms',
                         }}
                       />
                     )
@@ -117,49 +172,39 @@ function CalendarView({ data, refreshed }) {
             </div>
             <small className="mono">Past 12 months</small>
           </>
-        ) : (
-          <Suspense fallback={<p>Loading contributions…</p>}>
+        ) : publicCalendar ? (
+          <Suspense fallback={null}>
             <Calendar
-              key={refreshed}
-              username={data.profile.username}
-              year={new Date().getFullYear()}
+              data={publicCalendar.days}
+              totalCount={publicCalendar.total}
+              labels={{ totalCount: '{{count}} contributions in {{year}}' }}
               theme={{ light: calendarPalette }}
-              transformData={(days) => days.map((day) => ({
-                ...day, level: contributionLevel(day), label: dayLabel(day),
-              }))}
-              transformTotalCount={false}
               colorScheme="light"
               blockSize={11}
               blockMargin={4}
               fontSize={13}
-              errorMessage="The contribution calendar is temporarily unavailable."
               renderBlock={(block, day) =>
-                day.label ? React.cloneElement(block, {
+                React.cloneElement(block, {
                   className: 'heat-cell',
                   'data-gh-day': '',
                   role: 'img',
-                  'aria-label': day.label,
-                  style: {
-                    ...block.props.style,
-                    '--wave':
-                      new Date(day.date).getUTCDay() * 21 + Number(day.date.slice(-2)) * 5 + 'ms',
-                  },
-                }) : block
+                  tabIndex: -1,
+                  'aria-label': dayLabel(day),
+                })
               }
             />
           </Suspense>
-        )}
+        ) : null}
       </div>
       <span ref={tooltip} role="tooltip" className="gh-tooltip" hidden />
-    </div>
+    </Reveal>
   )
 }
 
 export default function GithubLive() {
   const ref = useRef(null)
   const seen = useInView(ref, { once: true, margin: '250px 0px' })
-  const reduce = useReducedMotion()
-  const { record, error, retry } = useGithub(seen)
+  const { record, status, ...controls } = useGithub(seen)
   const data = record?.data
   const languages = {}
   data?.repositories.forEach((r) => {
@@ -176,39 +221,36 @@ export default function GithubLive() {
           Open source
         </div>
         <div className="section-heading">
-          <h2 className="section-title">
-            GitHub, live<span>.</span>
-          </h2>
+          <Reveal className="gh-title-mask" {...pointerEvents}>
+            <h2 className="section-title">
+              GitHub, live<span>.</span>
+            </h2>
+          </Reveal>
           <a
             href={profile.socials.GitHub}
             target="_blank"
             rel="noreferrer"
-            className="pill outline"
+            className="pill outline gh-magnet"
             {...pointerEvents}
           >
             <Github size={16} />
             Visit GitHub
           </a>
         </div>
-        {error && (
+        {!data && status && (
           <div className="github-error" role="status">
-            {data
-              ? 'Showing the last saved activity.'
-              : 'GitHub activity is temporarily unavailable.'}
-            <button className="pill outline" onClick={retry}>
-              <RefreshCw size={14} />
-              Retry
-            </button>
+            {status}
+            <RefreshButton {...controls}>Retry</RefreshButton>
           </div>
         )}
-        {!data && !error && (
+        {!data && !status && (
           <div className="github-skeleton" role="status">
             Loading GitHub activity…
           </div>
         )}
         {data && (
           <>
-            <div className="gh-overview" {...pointerEvents}>
+            <Reveal className="gh-overview gh-card" {...pointerEvents}>
               <div className="gh-person">
                 <img
                   loading="lazy"
@@ -226,28 +268,28 @@ export default function GithubLive() {
                 {data.profile.bio ||
                   'Full-stack development, Python tools and open-source projects.'}
               </p>
-            </div>
-            <div className="gh-stats" {...pointerEvents}>
+            </Reveal>
+            <Reveal className="gh-stats gh-card" order={1} {...pointerEvents}>
               {[
                 ['Public repos', data.stats.publicRepos],
                 ['Followers', data.stats.followers],
                 ['Following', data.stats.following],
                 ['Stars earned', data.stats.totalStars],
-              ].map(([label, n]) => (
-                <div key={label}>
+              ].map(([label, n], i) => (
+                <Reveal key={label} order={i + 1}>
                   <b>
                     <Count value={n ?? 0} />
                   </b>
                   <span>{label}</span>
-                </div>
+                </Reveal>
               ))}
-            </div>
-            <CalendarView data={data} refreshed={record.time} />
+            </Reveal>
+            <CalendarView record={record} status={status} {...controls} />
             {ordered.length > 0 && (
-              <div className="language-strip">
+              <Reveal className="language-strip gh-card" order={2} {...pointerEvents}>
                 <span className="mono">Top languages</span>
                 {ordered.map(([name, n], i) => (
-                  <div key={name}>
+                  <Reveal key={name} order={i + 1}>
                     <i
                       style={{
                         background: languagePalette[i],
@@ -256,21 +298,21 @@ export default function GithubLive() {
                       }}
                     />
                     {name}
-                  </div>
+                  </Reveal>
                 ))}
-              </div>
+              </Reveal>
             )}
             <div className="repo-grid">
               {data.repositories.slice(0, 6).map((r, i) => (
-                <motion.a
+                <Reveal
+                  as="a"
+                  className="gh-card"
+                  order={i % 3}
+                  {...pointerEvents}
                   key={r.url}
                   href={r.url}
                   target="_blank"
                   rel="noreferrer"
-                  initial={reduce ? false : { y: 15, opacity: 0.4 }}
-                  whileInView={{ y: 0, opacity: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.045 }}
                 >
                   <BookMarked size={18} />
                   <h3>{r.name}</h3>
@@ -294,7 +336,7 @@ export default function GithubLive() {
                       </time>
                     )}
                   </div>
-                </motion.a>
+                </Reveal>
               ))}
             </div>
           </>

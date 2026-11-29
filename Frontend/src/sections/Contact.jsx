@@ -36,7 +36,7 @@ function whatsappLink(number) {
 const whatsapp = whatsappLink(import.meta.env.VITE_WHATSAPP_NUMBER)
 const contactMotion = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
 
-function ContactButton({ href, className = '', children }) {
+function ContactButton({ href, className = '', rel = 'noreferrer', children }) {
   const follow = (event) => {
     if (event.pointerType !== 'mouse' || !matchMedia(contactMotion).matches) return
     const link = event.currentTarget
@@ -53,7 +53,7 @@ function ContactButton({ href, className = '', children }) {
       href={href}
       className={('contact-button ' + className).trim()}
       target="_blank"
-      rel="noreferrer"
+      rel={rel}
       onPointerMove={follow}
       onPointerLeave={reset}
       onPointerCancel={reset}
@@ -199,7 +199,7 @@ export default function Contact() {
               <p className="mono">Elsewhere</p>
               <div className="socials">
                 {Object.entries(profile.socials).map(([label, url]) => (
-                  <ContactButton href={url} key={label}>
+                  <ContactButton href={url} key={label} rel={label === 'Instagram' ? 'noopener noreferrer' : undefined}>
                     {socialLogos[label]}
                     {label}
                   </ContactButton>
