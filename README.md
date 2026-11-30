@@ -1,49 +1,219 @@
-# Prajwal Pradhan’s portfolio
 
-A six-section React portfolio with a layered portrait hero, scrolling skill cards, four project showcases, a biography, GitHub activity and a contact form. The site uses React 18, Vite, Tailwind CSS, Framer Motion, GSAP ScrollTrigger, Lenis and Lucide.
+# Prajwal Pradhan | Developer Portfolio
 
-## Run locally
+> Designing modern digital experiences. Building meaningful technology.
 
-Use Node.js 22.12 or later. From the repository root, run:
+A premium, interactive developer portfolio built with React, featuring immersive animations, modern typography, a minimalist monochrome aesthetic and a fully responsive user experience.
 
-```sh
+[![Live Portfolio](https://img.shields.io/badge/Live-Portfolio-18181B?style=for-the-badge&logo=googlechrome&logoColor=white)](https://prajwalpradhan.is-a.dev)
+[![GitHub](https://img.shields.io/badge/GitHub-Profile-18181B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/prajwalpradhan009-spec)
+![Status](https://img.shields.io/badge/Status-Live-238636?style=for-the-badge)
+
+## 🌐 Live Website
+
+**https://prajwalpradhan.is-a.dev**
+
+Hosted on Render with a verified custom domain and HTTPS security.
+
+## ✨ Key Features
+
+- Premium black, white and gray visual design
+- Smooth scrolling and cinematic transitions
+- Interactive portrait with cursor-based parallax
+- Scroll-driven section animations
+- Dynamic horizontal skill cards
+- Four interactive project showcases
+- Live GitHub contributions and repository statistics
+- AI-powered portfolio assistant
+- Integrated contact form
+- Downloadable résumé
+- Responsive desktop and mobile layouts
+- Reduced-motion accessibility support
+
+## 🛠️ Technology Stack
+
+### Frontend
+
+![React](https://img.shields.io/badge/React-18181B?style=for-the-badge&logo=react)
+![Vite](https://img.shields.io/badge/Vite-18181B?style=for-the-badge&logo=vite)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-18181B?style=for-the-badge&logo=tailwindcss)
+![JavaScript](https://img.shields.io/badge/JavaScript-18181B?style=for-the-badge&logo=javascript)
+
+### Backend & Database
+
+![Node.js](https://img.shields.io/badge/Node.js-18181B?style=for-the-badge&logo=nodedotjs)
+![Express](https://img.shields.io/badge/Express.js-18181B?style=for-the-badge&logo=express)
+![MongoDB](https://img.shields.io/badge/MongoDB-18181B?style=for-the-badge&logo=mongodb)
+
+### Animation & Design
+
+- Framer Motion
+- GSAP ScrollTrigger
+- Lenis Smooth Scroll
+- Lucide Icons
+- CSS Animations
+
+### Deployment & Integration
+
+![Render](https://img.shields.io/badge/Render-18181B?style=for-the-badge&logo=render)
+![Vercel](https://img.shields.io/badge/Vercel-18181B?style=for-the-badge&logo=vercel)
+![GitHub](https://img.shields.io/badge/GitHub_API-18181B?style=for-the-badge&logo=github)
+
+## 🎨 Portfolio Architecture
+
+| Section | Experience |
+| :--- | :--- |
+| Hero | Animated typography, layered portrait and cursor parallax |
+| Skills | Horizontal scrolling cards and animated skill displays |
+| Projects | Interactive project showcases with sticky transitions |
+| About | Personal introduction, education and animated timeline |
+| GitHub | Live contribution graph and repository statistics |
+| Contact | Animated contact section and integrated messaging |
+
+## 🤖 Intelligent Portfolio Assistant
+
+The portfolio includes an AI-powered assistant designed to answer questions about my skills, projects and professional background.
+
+- Claude AI integration
+- Gemini AI support
+- Portfolio-specific responses
+- Offline fallback functionality
+- Browser-based conversation history
+
+AI services require appropriate server-side configuration.
+
+## 📊 Live GitHub Integration
+
+The portfolio connects to GitHub to display:
+
+- Contribution activity
+- Public repositories
+- Profile statistics
+- Development activity
+
+GitHub data is cached in the browser session and refreshed every five minutes. Authenticated contribution data is supported through a server-side GitHub token.
+
+## 📁 Project Structure
+
+```text
+portfolio/
+├── Frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── sections/
+│   │   ├── hooks/
+│   │   ├── data/
+│   │   ├── styles/
+│   │   └── portrait.css
+│   └── static/
+│       ├── media/
+│       ├── cv.pdf
+│       └── resume.html
+├── api/
+├── dist/
+├── package.json
+├── DEPLOYMENT.md
+└── README.md
+```
+
+## ⚙️ Local Development
+
+### Requirements
+
+- Node.js 22.12 or later
+- npm
+- Git
+
+### Clone the repository
+
+```bash
+git clone https://github.com/prajwalpradhan009-spec/prajwal-pradhan.git
+cd prajwal-pradhan
+```
+
+### Install dependencies
+
+```bash
 npm install
+```
+
+### Start development server
+
+```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally `http://localhost:5173`. The command also starts Express on port 3000 and proxies requests to `/api`. To run the production version locally, use `npm run build` followed by `npm start`, then open `http://localhost:3000`. The production frontend is in `dist/`.
+Open:
 
-## Personalize
+```text
+http://localhost:5173
+```
 
-| File | What to edit |
-| --- | --- |
-| `Frontend/src/data/profile.js` | Name, introduction, location, services, availability, GitHub username, social links and media paths |
-| `Frontend/src/data/projects.js` | Project titles, descriptions, technologies, repository URLs and optional live links |
-| `Frontend/src/data/skills.js` | Skill groups and tools |
+The Express API runs locally on port 3000.
+
+### Production build
+
+```bash
+npm run build
+npm start
+```
+
+Production URL:
+
+```text
+http://localhost:3000
+```
+
+## 🔧 Customization
+
+| File | Purpose |
+| :--- | :--- |
+| `Frontend/src/data/profile.js` | Profile information and social links |
+| `Frontend/src/data/projects.js` | Project details and repository links |
+| `Frontend/src/data/skills.js` | Technical skills and tools |
 | `Frontend/src/data/timeline.js` | Education and experience |
-| `Frontend/src/data/assistant.js` | Portfolio-specific local replies and the context used by Claude |
-| `Frontend/src/styles/index.css` | Palette, layout, typography, breakpoints and CSS motion |
-| `Frontend/static/` | WebP assets in `media/`, the downloadable `cv.pdf`, favicon and crawler files |
+| `Frontend/src/data/assistant.js` | AI assistant context |
+| `Frontend/src/styles/index.css` | Typography, colors and layout |
+| `Frontend/src/hooks/usePageMotion.js` | Scroll-based animations |
+| `Frontend/static/` | Images, résumé and crawler files |
 
-The hero uses the original portrait and a matching CSS silhouette in `Frontend/src/portrait.css`. To use another photo, save a transparent portrait in `Frontend/static/media/`, update `profile.portrait` and set the `.cutout` clip path to `none`. Set `profile.workspace` for the About photo. The downloadable PDF and the existing printable résumé at `/resume.html` can be updated independently.
+## 🚀 Deployment
 
-## Motion controls
+The application supports deployment on Render and Vercel.
 
-| Section | Effect | Where to adjust it |
-| --- | --- | --- |
-| Hero | Staggered type, portrait entrance, pointer parallax, scroll split and zoom | `sections/Hero.jsx` and `hooks/usePageMotion.js` |
-| Skills | Pinned horizontal track, per-card fills and outlined marquee | `sections/Skills.jsx`, `hooks/usePageMotion.js` and `.marquee` in CSS |
-| Projects | Sticky stack, outgoing card scale and dim | `.project-card` in CSS and `hooks/usePageMotion.js` |
-| About | Scrubbed bio, portrait mask and timeline line | `sections/About.jsx` and `hooks/usePageMotion.js` |
-| GitHub | Contribution wave, count-ups and staggered repositories | `sections/GithubLive.jsx`, `components/Chrome.jsx` and the `cell-in` keyframes |
-| Contact | Curtain reveal and responsive lettering | `hooks/usePageMotion.js` and `.contact-title` in CSS |
+- **Frontend:** React + Vite
+- **Backend:** Node.js + Express
+- **Database:** MongoDB
+- **Hosting:** Render
+- **Custom Domain:** is-a.dev
+- **Security:** HTTPS / SSL
 
-The paths in this table start at `Frontend/src/`. Desktop pinning requires at least 900px of width and 620px of height. Smaller screens use normal page scrolling and a swipeable skill list. Reduced-motion preferences disable scroll pinning, parallax, decorative motion and the intro curtain.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment instructions and environment configuration.
 
-## Data and delivery
+## 🔒 Security & Accessibility
 
-The Express service runs alongside the frontend locally and on Render. The `api/` directory adapts the chat, GitHub and contact routes for Vercel. The GitHub section reads public profile and repository data, caches it in the browser session and checks for updates every five minutes. With a server token it displays GitHub’s contribution graph. Without a token it uses the public contribution service provided by `react-github-calendar`.
+- HTTPS-enabled custom domain
+- Server-side API configuration
+- Responsive layouts
+- Reduced-motion support
+- Environment-based secret management
 
-Chat uses Claude when configured, supports the existing Gemini setup on Render and answers common portfolio questions locally when offline. Conversation history stays in browser local storage. The contact form uses an optional Formspree ID, or the existing same-origin contact endpoint. On Express that endpoint stores messages in MongoDB, with a local file fallback for development.
+Never commit API keys, database credentials or access tokens to the repository.
 
-See [deployment and environment settings](DEPLOYMENT.md) for Render and Vercel.
+## 👨‍💻 About the Developer
+
+I am Prajwal Pradhan, a BCA student and aspiring professional web developer passionate about creating modern, interactive and user-focused digital experiences.
+
+My interests include full-stack development, creative web design, artificial intelligence and building practical software solutions.
+
+## 🔗 Connect With Me
+
+[![Portfolio](https://img.shields.io/badge/Portfolio-18181B?style=for-the-badge&logo=googlechrome&logoColor=white)](https://prajwalpradhan.is-a.dev)
+[![GitHub](https://img.shields.io/badge/GitHub-18181B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/prajwalpradhan009-spec)
+[![Followers](https://img.shields.io/github/followers/prajwalpradhan009-spec?style=for-the-badge&logo=github&label=Followers&color=18181B)](https://github.com/prajwalpradhan009-spec?tab=followers)
+
+---
+
+**Designed with purpose. Developed with passion.**
+
+Copyright © 2026 Prajwal Pradhan.
