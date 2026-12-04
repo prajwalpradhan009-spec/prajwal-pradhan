@@ -819,10 +819,34 @@ body:has(dialog[open]) {
   object-fit: contain;
 }
 .project-pdf .project-art {
-  background: #060917;
+  position: relative;
+  background: transparent;
+  border-radius: 0;
 }
-.project-pdf .project-art > img {
-  max-height: 310px;
+.northstar-preview {
+  position: absolute;
+  inset: 0;
+}
+.northstar-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (width > 600px) {
+  .project-pdf .project-art {
+    min-height: 310px;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .northstar-preview img {
+    /* Leave room for the zoom and up to half a percent of travel on each side. */
+    transform: translate(0, 0) scale(0.97);
+    transition: transform 240ms ease-out;
+  }
+  .northstar-preview:hover img {
+    transform: translate(var(--follow-x, 0%), var(--follow-y, 0%)) scale(0.99);
+  }
 }
 .project-voice .project-art {
   background: #2b1b15;

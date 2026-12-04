@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react'
-import { motion, useInView, useReducedMotion, useSpring } from 'framer-motion'
-import { LockKeyhole, X } from 'lucide-react'
+import { motion, useInView, useSpring } from 'framer-motion'
+import { ArrowUpRight, LockKeyhole, X } from 'lucide-react'
 import { apiBase } from '../api'
 import '../styles/certifications.css'
 
@@ -58,8 +58,9 @@ function RequestAccess() {
 
   return (
     <>
-      <button className="pill certificate-request" onClick={() => dialog.current.showModal()}>
+      <button type="button" className="pill certificate-request certificate-cta" aria-haspopup="dialog" onClick={() => dialog.current.showModal()}>
         Request Access
+        <ArrowUpRight size={20} aria-hidden="true" />
       </button>
       <dialog ref={dialog} className="certificate-dialog" aria-labelledby="certificate-request-title" data-lenis-prevent>
         <button className="certificate-close" aria-label="Close request" onClick={() => dialog.current.close()}>
@@ -84,10 +85,66 @@ function RequestAccess() {
   )
 }
 
+function CertificateCard() {
+  const preview = useRef(null)
+  const details = useRef(null)
+  const previewVisible = useInView(preview, { once: true })
+  const detailsVisible = useInView(details, { once: true })
+  const x = useSpring(0, { stiffness: 150, damping: 26 })
+  const y = useSpring(0, { stiffness: 150, damping: 26 })
+
+  function follow(event) {
+    if (event.pointerType !== 'mouse' || !matchMedia(pointerMotion).matches || event.target.closest('dialog')) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    x.set((event.clientX - rect.left) / rect.width * 2 - 1)
+    y.set((event.clientY - rect.top) / rect.height * 2 - 1)
+  }
+
+  function release() {
+    x.set(0)
+    y.set(0)
+  }
+
+  return (
+    <div className="certificate-cards" onPointerMove={follow} onPointerLeave={release} onPointerCancel={release}>
+      <motion.article className="certificate-card" aria-labelledby="python-bootcamp-title" style={{ '--cert-x': x, '--cert-y': y }}>
+        <div className="certificate-card-header mono">
+          <span>Professional certification</span>
+          <time dateTime="2026">2026</time>
+        </div>
+        <div className="certificate-card-body">
+          <div ref={preview} className="certificate-preview" data-visible={previewVisible}>
+            <div className="certificate-photo">
+              <img src="/media/python-bootcamp-preview.webp" width="720" height="510" loading="lazy" alt="" draggable="false" />
+            </div>
+            <div className="certificate-badge">
+              <LockKeyhole size={24} aria-hidden="true" />
+              <strong>Private Certificate</strong>
+              <small>Approval required</small>
+            </div>
+          </div>
+          <div ref={details} className="certificate-details" data-visible={detailsVisible}>
+            <div className="certificate-heading">
+              <p className="certificate-issuer mono">LetsUpgrade</p>
+              <h3 id="python-bootcamp-title">Python<br />Bootcamp<span aria-hidden="true">.</span></h3>
+            </div>
+            <dl>
+              <div><dt>Awarded to</dt><dd>Prajwal Pradhan</dd></div>
+              <div><dt>Course dates</dt><dd>28–30 May 2026</dd></div>
+              <div><dt>Duration</dt><dd>3 days</dd></div>
+              <div><dt>Issued</dt><dd><time dateTime="2026-05-29">29 May 2026</time></dd></div>
+            </dl>
+            <div className="certificate-action"><RequestAccess /></div>
+          </div>
+        </div>
+      </motion.article>
+    </div>
+  )
+}
+
 export default function Certifications() {
   const title = useRef(null)
   const revealTitle = useInView(title, { once: true })
-  const reduceMotion = useReducedMotion()
   return (
     <section id="certificates" className="certifications" aria-label="Certifications">
       <div className="section-wrap">
@@ -99,28 +156,7 @@ export default function Certifications() {
             </span>
           ))}
         </h2>
-        <motion.div className="certificate-cards" initial={reduceMotion ? false : 'hidden'} whileInView="visible"
-          viewport={{ once: true }} variants={{ visible: { transition: { staggerChildren: 0.12 } } }}>
-          <motion.article className="certificate-card" variants={{
-            hidden: { opacity: 0, y: 24 },
-            visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: 'easeOut' } },
-          }}>
-            <div className="certificate-preview">
-              <img src="/media/python-bootcamp-preview.webp" width="720" height="510" loading="lazy" alt="" />
-              <span><LockKeyhole size={24} aria-hidden="true" /> Private Certificate</span>
-            </div>
-            <div className="certificate-details">
-              <p className="mono">LetsUpgrade</p>
-              <h3>Python Bootcamp</h3>
-              <dl>
-                <div><dt>Awarded to</dt><dd>Prajwal Pradhan</dd></div>
-                <div><dt>Course dates</dt><dd>28–30 May 2026 · 3 days</dd></div>
-                <div><dt>Issued</dt><dd><time dateTime="2026-05-29">29 May 2026</time></dd></div>
-              </dl>
-              <RequestAccess />
-            </div>
-          </motion.article>
-        </motion.div>
+        <CertificateCard />
       </div>
     </section>
   )

@@ -2,12 +2,44 @@ import React from 'react'
 import { Github, Globe, AudioLines, Monitor } from 'lucide-react'
 import { projects } from '../data/projects'
 
+function moveNorthstarPreview(event) {
+  if (event.pointerType === 'touch') return
+  const preview = event.currentTarget
+  const bounds = preview.getBoundingClientRect()
+  const x = (event.clientX - bounds.left) / bounds.width - 0.5
+  const y = (event.clientY - bounds.top) / bounds.height - 0.5
+  preview.style.setProperty('--follow-x', x + '%')
+  preview.style.setProperty('--follow-y', y + '%')
+}
+
+function resetNorthstarPreview(event) {
+  event.currentTarget.style.removeProperty('--follow-x')
+  event.currentTarget.style.removeProperty('--follow-y')
+}
+
 function Artwork({ project }) {
-  if (project.theme === 'store' || project.theme === 'pdf')
+  if (project.theme === 'pdf')
+    return (
+      <div
+        className="northstar-preview"
+        onPointerMove={moveNorthstarPreview}
+        onPointerLeave={resetNorthstarPreview}
+        onPointerCancel={resetNorthstarPreview}
+      >
+        <img
+          loading="lazy"
+          src="/media/northstar-preview.png"
+          width="1672"
+          height="941"
+          alt="NorthStar — Your files. Made simple."
+        />
+      </div>
+    )
+  if (project.theme === 'store')
     return (
       <img
         loading="lazy"
-        src={'/media/' + (project.theme === 'store' ? 'novacart' : 'northstar') + '.webp'}
+        src="/media/novacart.webp"
         alt={project.title + ' brand artwork'}
       />
     )
