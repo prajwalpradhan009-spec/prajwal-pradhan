@@ -17,7 +17,7 @@ export const projects = [
     description:
       'A focused workspace for merging and compressing PDFs, with a Python processing service behind the interface.',
     stack: ['React', 'Python', 'MongoDB'],
-    repo: '-Northstar-Compress-PDF',
+    repo: 'Northstar-PDF-Compressor',
   },
   {
     title: 'AI Voice Agent',

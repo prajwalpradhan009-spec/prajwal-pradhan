@@ -441,7 +441,7 @@ body:has(dialog[open]) {
   container-type: inline-size;
   position: relative;
   isolation: isolate;
-  height: clamp(540px, calc(100svh - 210px), 890px);
+  --stage-height: clamp(540px, calc(100svh - 210px), 890px);
   overflow: hidden;
 }
 .hero-title {
@@ -497,7 +497,8 @@ body:has(dialog[open]) {
   max-width: 31%;
 }
 .intro-name {
-  font-weight: 600;
+  font-family: 'Inter Nav', Inter, Arial, sans-serif;
+  font-weight: 700;
   font-size: clamp(1.05rem, 1.7vw, 1.65rem);
   letter-spacing: -0.055em;
   margin-bottom: 0.45rem;
@@ -721,6 +722,25 @@ body:has(dialog[open]) {
 .project-pdf {
   background: #d6d4d2;
   color: var(--ink);
+  cursor: pointer;
+}
+.project-pdf::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid #ff531a;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.project-pdf:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .project-pdf:hover::after {
+    opacity: 0.8;
+  }
 }
 .project-voice {
   background: var(--orange);
@@ -840,12 +860,18 @@ body:has(dialog[open]) {
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .northstar-preview img {
-    /* Leave room for the zoom and up to half a percent of travel on each side. */
-    transform: translate(0, 0) scale(0.97);
+    /* Reserve space for both the zoom and cursor movement inside the preview. */
+    position: absolute;
+    inset: 2%;
+    width: 96%;
+    height: 96%;
     transition: transform 240ms ease-out;
   }
-  .northstar-preview:hover img {
-    transform: translate(var(--follow-x, 0%), var(--follow-y, 0%)) scale(0.99);
+  .project-pdf:hover .northstar-preview img {
+    transform: translate(calc(var(--follow-x, 0) * 1%), calc(var(--follow-y, 0) * 1%)) scale(1.03);
+  }
+  .project-pdf .pill {
+    translate: calc(var(--follow-x, 0) * 10px) calc(var(--follow-y, 0) * 7px);
   }
 }
 .project-voice .project-art {
@@ -1651,9 +1677,35 @@ body:has(dialog[open]) {
     top: calc(var(--header) + 12px + var(--order) * 7px);
   }
 }
+@media (width > 899px) {
+  .hero-stage {
+    min-height: var(--stage-height);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1rem, 1.5vw, 1.75rem);
+  }
+  .hero-title {
+    position: relative;
+    top: auto;
+    margin-top: 0.015em;
+  }
+  .hero-intro {
+    position: relative;
+    bottom: auto;
+    margin-bottom: clamp(1.6rem, 4vh, 3rem);
+  }
+  .hero-figure {
+    top: calc(var(--stage-height) * 0.04);
+    bottom: auto;
+    height: calc(var(--stage-height) * 0.96);
+  }
+  .hero-stats {
+    bottom: calc(100% - var(--stage-height) + clamp(1.6rem, 4vh, 3rem));
+  }
+}
 @media (min-width: 1800px) {
   .hero-stage {
-    height: min(890px, 43vw);
+    --stage-height: min(890px, 43vw);
   }
 }
 @media (max-width: 1050px) {

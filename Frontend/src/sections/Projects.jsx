@@ -2,30 +2,31 @@ import React from 'react'
 import { Github, Globe, AudioLines, Monitor } from 'lucide-react'
 import { projects } from '../data/projects'
 
-function moveNorthstarPreview(event) {
+function followNorthstarPointer(event) {
   if (event.pointerType === 'touch') return
-  const preview = event.currentTarget
-  const bounds = preview.getBoundingClientRect()
+  const target = event.currentTarget
+  const bounds = target.getBoundingClientRect()
   const x = (event.clientX - bounds.left) / bounds.width - 0.5
   const y = (event.clientY - bounds.top) / bounds.height - 0.5
-  preview.style.setProperty('--follow-x', x + '%')
-  preview.style.setProperty('--follow-y', y + '%')
+  target.style.setProperty('--follow-x', x)
+  target.style.setProperty('--follow-y', y)
 }
 
-function resetNorthstarPreview(event) {
+function resetNorthstarPointer(event) {
   event.currentTarget.style.removeProperty('--follow-x')
   event.currentTarget.style.removeProperty('--follow-y')
+}
+
+const northstarMotion = {
+  onPointerMove: followNorthstarPointer,
+  onPointerLeave: resetNorthstarPointer,
+  onPointerCancel: resetNorthstarPointer,
 }
 
 function Artwork({ project }) {
   if (project.theme === 'pdf')
     return (
-      <div
-        className="northstar-preview"
-        onPointerMove={moveNorthstarPreview}
-        onPointerLeave={resetNorthstarPreview}
-        onPointerCancel={resetNorthstarPreview}
-      >
+      <div className="northstar-preview" {...northstarMotion}>
         <img
           loading="lazy"
           src="/media/northstar-preview.png"
@@ -66,6 +67,55 @@ function Artwork({ project }) {
     </div>
   )
 }
+
+function ProjectCard({ project, index }) {
+  const wholeCard = project.theme === 'pdf'
+  const Card = wholeCard ? 'a' : 'article'
+  const GithubButton = wholeCard ? 'span' : 'a'
+  const Preview = wholeCard ? 'div' : 'a'
+  const buttonLink = {
+    href: project.url,
+    target: '_blank',
+    rel: wholeCard ? 'noopener noreferrer' : 'noreferrer',
+  }
+  const repositoryLink = { ...buttonLink, 'aria-label': 'Explore ' + project.title + ' on GitHub' }
+  return (
+    <Card
+      {...(wholeCard && repositoryLink)}
+      className={'project-card project-' + project.theme}
+      style={{ '--order': index }}
+    >
+      <div className="project-info">
+        <p className="mono project-type">
+          {String(index + 1).padStart(2, '0')} <span>/</span> {project.category}
+        </p>
+        <h3>{project.title}</h3>
+        <p className="description">{project.description}</p>
+        <ul className="chips">
+          {project.stack.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <div className="project-links" {...(wholeCard && northstarMotion)}>
+          <GithubButton className="pill" {...(!wholeCard && buttonLink)}>
+            <Github size={15} />
+            GitHub
+          </GithubButton>
+          {!wholeCard && project.live && (
+            <a href={project.live} className="pill outline">
+              <Globe size={15} />
+              Live site
+            </a>
+          )}
+        </div>
+      </div>
+      <Preview className="project-art" data-view {...(!wholeCard && repositoryLink)}>
+        <Artwork project={project} />
+      </Preview>
+    </Card>
+  )
+}
+
 export default function Projects() {
   return (
     <section id="projects" className="projects">
@@ -82,46 +132,7 @@ export default function Projects() {
         </div>
         <div className="project-stack">
           {projects.map((p, i) => (
-            <article
-              className={'project-card project-' + p.theme}
-              key={p.repo}
-              style={{ '--order': i }}
-            >
-              <div className="project-info">
-                <p className="mono project-type">
-                  {String(i + 1).padStart(2, '0')} <span>/</span> {p.category}
-                </p>
-                <h3>{p.title}</h3>
-                <p className="description">{p.description}</p>
-                <ul className="chips">
-                  {p.stack.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-                <div className="project-links">
-                  <a href={p.url} className="pill" target="_blank" rel="noreferrer">
-                    <Github size={15} />
-                    GitHub
-                  </a>
-                  {p.live && (
-                    <a href={p.live} className="pill outline">
-                      <Globe size={15} />
-                      Live site
-                    </a>
-                  )}
-                </div>
-              </div>
-              <a
-                className="project-art"
-                data-view
-                href={p.url}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={'Explore ' + p.title + ' on GitHub'}
-              >
-                <Artwork project={p} />
-              </a>
-            </article>
+            <ProjectCard key={p.repo} project={p} index={i} />
           ))}
         </div>
       </div>
